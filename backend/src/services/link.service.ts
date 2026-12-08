@@ -1,0 +1,70 @@
+import { Prisma } from "../generated/prisma/client";
+import { AppError } from "../middleware/AppError";
+import { prisma } from "../lib/prisma";
+import { generateShortCode } from "../lib/shortCode";
+import { env } from "../config/env";
+
+const MAX_GENERATION_ATTEMPTS = 5;
+
+const OWN_HOST = new URL(env.baseUrl).host.toLowerCase();
+
+function parseHttpUrl(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+function toShortUrl(shortCode: string): string {
+  return `${env.baseUrl.replace(/\/$/, "")}/${shortCode}`;
+}
+
+function isUniqueConstraintError(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+}
+
+interface CreateShortLinkInput {
+  longUrl: string;
+  customAlias?: string;
+  userId?: number;
+}
+
+export async function createShortLink({ longUrl, customAlias, userId }: CreateShortLinkInput) {
+  const parsed = parseHttpUrl(longUrl);
+  if (!parsed) {
+    throw new AppError(400, "longUrl must be a valid http(s) URL");
+  }
+  // Shortening our own links would allow redirect chains/loops.
+  if (parsed.host.toLowerCase() === OWN_HOST) {
+    throw new AppError(400, "Cannot shorten a URL that points to this service");
+  }
+
+  if (customAlias) {
+    try {
+      const link = await prisma.link.create({
+        data: { shortCode: customAlias, longUrl, userId },
+      });
+      return { ...link, shortUrl: toShortUrl(link.shortCode) };
+    } catch (err) {
+      if (isUniqueConstraintError(err)) {
+        throw new AppError(409, `Alias "${customAlias}" is already taken`);
+      }
+      throw err;
+    }
+  }
+
+  for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
+    const shortCode = generateShortCode();
+    try {
+      const link = await prisma.link.create({ data: { shortCode, longUrl, userId } });
+      return { ...link, shortUrl: toShortUrl(link.shortCode) };
+    } catch (err) {
+      if (!isUniqueConstraintError(err)) throw err;
+      // Extremely unlikely with a 62^7 code space — retry with a fresh random code.
+    }
+  }
+
+  throw new AppError(500, "Could not generate a unique short code, please try again");
+}

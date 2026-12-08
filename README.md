@@ -21,6 +21,9 @@ cd frontend && cp .env.example .env.local && npm ci && npm run dev
 ```
 Set a real `JWT_SECRET` (32+ chars) for anything beyond local use. The compose default is for development only.
 
+## Deploy
+Free-tier MVP on Render (API, Postgres, Redis) and Vercel (web): see [docs/DEPLOY.md](docs/DEPLOY.md). The Render side is defined in [`render.yaml`](render.yaml).
+
 ## Architecture
 
 ```mermaid

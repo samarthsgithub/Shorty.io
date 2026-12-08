@@ -1,0 +1,52 @@
+# Render Blueprint: creates the API, Postgres and Redis in one go.
+# Dashboard -> New -> Blueprint -> pick this repo. See docs/DEPLOY.md.
+# The Next.js frontend is deployed separately on Vercel (see docs/DEPLOY.md).
+
+databases:
+  - name: shorty-db
+    plan: free # free Postgres expires after 30 days; upgrade or re-create to keep data
+    region: oregon
+    databaseName: shorty
+    user: shorty
+
+services:
+  - type: keyvalue # Redis-compatible; the cache. The app works (slower) if it is down.
+    name: shorty-redis
+    plan: free
+    region: oregon
+    maxmemoryPolicy: allkeys-lru
+    ipAllowList: [] # internal network only, no public access
+
+  - type: web
+    name: shorty-api
+    runtime: docker
+    plan: free # sleeps after 15 min idle; first request then takes ~50 s
+    region: oregon # keep every resource in one region so the private network works
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    # Free plans have no pre-deploy hook, so apply migrations on boot.
+    # Fine for a single instance; with replicas use a separate migrate job instead.
+    dockerCommand: sh -c "npx prisma migrate deploy && node dist/server.js"
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: shorty-db
+          property: connectionString
+      - key: REDIS_URL
+        fromService:
+          type: keyvalue
+          name: shorty-redis
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true # random, stored by Render, never in git
+      - key: TRUST_PROXY
+        value: "1" # we are behind Render's proxy, so rate limiting must use the real client IP
+      # Set these two in the dashboard after the first deploy (they depend on URLs
+      # that don't exist yet):
+      - key: BASE_URL # https://<your-api>.onrender.com
+        sync: false
+      - key: CORS_ORIGIN # https://<your-app>.vercel.app
+        sync: false

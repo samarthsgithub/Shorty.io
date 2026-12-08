@@ -29,7 +29,7 @@ COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/package.json ./
 # Needed by the one-shot `migrate` service (same image, different command)
 COPY --chown=node:node prisma ./prisma
-COPY --chown=node:node prisma.config.ts ./
+COPY --chown=node:node prisma.config.ts docker-start.sh ./
 
 USER node
 EXPOSE 4000

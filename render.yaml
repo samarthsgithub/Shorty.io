@@ -19,9 +19,10 @@ services:
     dockerContext: ./backend
     # Free plans have no pre-deploy hook, so apply migrations on boot.
     # Fine for a single instance; with replicas use a separate migrate job instead.
-    # Migrations go through Neon's DIRECT (non-pooled) connection: PgBouncer in the pooled
-    # URL doesn't support the session-level locks that `migrate` relies on.
-    dockerCommand: sh -c "DATABASE_URL=\"$DIRECT_URL\" npx prisma migrate deploy && node dist/server.js"
+    # docker-start.sh applies migrations (via Neon's DIRECT, non-pooled URL: PgBouncer in the
+    # pooled URL doesn't support the locks `migrate` takes) and then starts the API.
+    # A script, not an inline `sh -c "..."`: Render doesn't pass quoted commands through intact.
+    dockerCommand: sh docker-start.sh
     # /health/live touches no dependencies, so Render's frequent checks don't keep Neon awake.
     healthCheckPath: /health/live
     envVars:

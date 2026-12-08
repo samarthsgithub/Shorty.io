@@ -22,7 +22,7 @@ cd frontend && cp .env.example .env.local && npm ci && npm run dev
 Set a real `JWT_SECRET` (32+ chars) for anything beyond local use. The compose default is for development only.
 
 ## Deploy
-Free-tier MVP on Render (API, Postgres, Redis) and Vercel (web): see [docs/DEPLOY.md](docs/DEPLOY.md). The Render side is defined in [`render.yaml`](render.yaml).
+Free-tier MVP on Neon (Postgres), Render (API, Redis) and Vercel (web): see [docs/DEPLOY.md](docs/DEPLOY.md). The Render side is defined in [`render.yaml`](render.yaml).
 
 ## Architecture
 
@@ -91,7 +91,8 @@ Per lookup Redis is ~2× faster than Postgres via Prisma, but most of a request'
 | DELETE | `/api/links/:id` | ✔ | 404 if it isn't yours |
 | GET | `/api/links/:id/stats?days=` | ✔ | totals, daily series, top referrers |
 | GET | `/:code` | – | 302 redirect (`X-Cache: HIT\|MISS`) |
-| GET | `/health` | – | `{ status, db, cache }` |
+| GET | `/health/live` | – | liveness only, touches no dependencies (for uptime monitors) |
+| GET | `/health` | – | readiness: `{ status, db, cache }` |
 
 ## Testing
 `cd backend && npm test`: 97 tests (unit + integration against real Postgres and Redis): concurrency, ownership/authorization, cache hit/miss/invalidation, Redis-down fallback, rate limiting, JWT attacks, click buffering. CI runs typecheck, build and tests with Postgres and Redis service containers, builds the frontend, and builds the Docker images.

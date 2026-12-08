@@ -20,6 +20,18 @@ describe("GET /health", () => {
   });
 });
 
+describe("GET /health/live", () => {
+  it("answers 200 without checking dependencies", async () => {
+    const res = await request(app).get("/health/live");
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ status: "ok" });
+  });
+
+  it("also answers HEAD (what uptime monitors often send)", async () => {
+    expect((await request(app).head("/health/live")).status).toBe(200);
+  });
+});
+
 describe("POST /api/links", () => {
   it("creates a link with a generated code", async () => {
     const res = await request(app).post("/api/links").send({ longUrl: "https://example.com/page" });

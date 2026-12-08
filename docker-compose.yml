@@ -65,5 +65,18 @@ services:
       redis:
         condition: service_healthy
 
+  web:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+      args:
+        # URL the BROWSER uses to reach the API (not a Docker-internal hostname)
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
 volumes:
   postgres_data:

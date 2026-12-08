@@ -15,3 +15,5 @@ function limiter(limit: number, message: string) {
 export const createLinkLimiter = limiter(env.rateLimit.createPerMinute, "Too many links created, slow down");
 // Redirects are the hot path: generous limit, mostly to stop scrapers/enumeration of codes.
 export const redirectLimiter = limiter(env.rateLimit.redirectPerMinute, "Too many requests");
+// Login/signup: tight limit to slow credential stuffing and brute force.
+export const authLimiter = limiter(env.rateLimit.authPerMinute, "Too many attempts, try again later");

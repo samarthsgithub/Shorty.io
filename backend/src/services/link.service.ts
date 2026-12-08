@@ -68,3 +68,26 @@ export async function createShortLink({ longUrl, customAlias, userId }: CreateSh
 
   throw new AppError(500, "Could not generate a unique short code, please try again");
 }
+
+// Keyset pagination (WHERE id < cursor) instead of OFFSET: stays fast on large
+// tables because the primary-key index is used, and is stable while rows are added.
+export async function listUserLinks(userId: number, limit: number, cursor?: number) {
+  const rows = await prisma.link.findMany({
+    where: { userId, ...(cursor ? { id: { lt: cursor } } : {}) },
+    orderBy: { id: "desc" },
+    take: limit + 1,
+  });
+  const hasMore = rows.length > limit;
+  const page = hasMore ? rows.slice(0, limit) : rows;
+  return {
+    links: page.map((l) => ({ ...l, shortUrl: toShortUrl(l.shortCode) })),
+    nextCursor: hasMore ? page[page.length - 1].id : null,
+  };
+}
+
+export async function deleteUserLink(userId: number, id: number) {
+  // Scoping the delete by userId makes ownership part of the query itself.
+  // Not-found and not-yours both return 404 so we don't reveal which ids exist.
+  const { count } = await prisma.link.deleteMany({ where: { id, userId } });
+  if (count === 0) throw new AppError(404, "Link not found");
+}

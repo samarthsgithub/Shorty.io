@@ -28,5 +28,8 @@ model Link {
   longUrl   String
   createdAt DateTime @default(now())
   userId    Int?
-  user      User?    @relation(fields: [userId], references: [id])
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // "my links" queries filter by userId and sort by id
+  @@index([userId, id])
 }

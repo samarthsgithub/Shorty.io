@@ -1,7 +1,11 @@
 import { Router } from "express";
-import { postLink } from "../controllers/link.controller";
+import { deleteLink, getLinks, postLink } from "../controllers/link.controller";
+import { optionalAuth, requireAuth } from "../middleware/auth";
 import { createLinkLimiter } from "../middleware/rateLimit";
 
 export const linkRouter = Router();
 
-linkRouter.post("/", createLinkLimiter, postLink);
+// Anonymous creation is allowed; a valid token attaches the link to the user.
+linkRouter.post("/", createLinkLimiter, optionalAuth, postLink);
+linkRouter.get("/", requireAuth, getLinks);
+linkRouter.delete("/:id", requireAuth, deleteLink);

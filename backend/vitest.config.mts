@@ -14,6 +14,8 @@ export default defineConfig({
     env: {
       NODE_ENV: "test",
       DATABASE_URL: baseUrl,
+      JWT_SECRET: "test-secret-test-secret-test-secret-123",
+      RATE_LIMIT_AUTH_PER_MIN: "1000",
       BASE_URL: "http://short.test",
       RATE_LIMIT_CREATE_PER_MIN: "1000",
       RATE_LIMIT_REDIRECT_PER_MIN: "1000",

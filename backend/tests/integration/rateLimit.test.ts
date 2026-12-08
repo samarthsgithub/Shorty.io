@@ -18,6 +18,17 @@ describe("rate limiting", () => {
     expect(limited.headers["ratelimit"] ?? limited.headers["ratelimit-policy"]).toBeDefined();
   });
 
+  it("rate limits login attempts", async () => {
+    vi.stubEnv("RATE_LIMIT_AUTH_PER_MIN", "2");
+    vi.resetModules();
+    const { app } = await import("../../src/app");
+    const statuses: number[] = [];
+    for (let i = 0; i < 4; i++) {
+      statuses.push((await request(app).post("/api/auth/login").send({})).status);
+    }
+    expect(statuses).toEqual([400, 400, 429, 429]);
+  });
+
   afterAll(async () => {
     const { prisma } = await import("../../src/lib/prisma");
     await prisma.$disconnect();

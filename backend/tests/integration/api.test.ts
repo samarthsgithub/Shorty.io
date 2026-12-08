@@ -5,6 +5,7 @@ import { prisma } from "../../src/lib/prisma";
 
 beforeEach(async () => {
   await prisma.link.deleteMany();
+  await prisma.user.deleteMany();
 });
 
 afterAll(async () => {

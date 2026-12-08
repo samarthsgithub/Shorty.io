@@ -19,3 +19,16 @@ export const createLinkSchema = z.object({
 });
 
 export type CreateLinkInput = z.infer<typeof createLinkSchema>;
+
+export const credentialsSchema = z.object({
+  email: z.string().trim().toLowerCase().max(254).email("email must be valid"),
+  // scrypt has no 72-byte truncation like bcrypt, but cap length to bound hashing cost.
+  password: z.string().min(8, "password must be at least 8 characters").max(128, "password is too long"),
+});
+
+export const listLinksQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+  cursor: z.coerce.number().int().positive().optional(),
+});
+
+export const linkIdSchema = z.coerce.number().int().positive();

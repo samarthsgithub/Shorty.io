@@ -6,6 +6,7 @@ import { env } from "./config/env";
 import { redirectByShortCode } from "./controllers/redirect.controller";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 import { redirectLimiter } from "./middleware/rateLimit";
+import { authRouter } from "./routes/auth.routes";
 import { healthRouter } from "./routes/health.routes";
 import { linkRouter } from "./routes/link.routes";
 
@@ -23,6 +24,7 @@ if (env.nodeEnv !== "test") {
 }
 
 app.use("/health", healthRouter);
+app.use("/api/auth", authRouter);
 app.use("/api/links", linkRouter);
 
 // Kept separate from /api/links: this is the public, high-traffic redirect

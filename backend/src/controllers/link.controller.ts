@@ -1,7 +1,8 @@
 import type { Request, Response } from "express";
 import { AppError } from "../middleware/AppError";
 import { createShortLink, deleteUserLink, listUserLinks } from "../services/link.service";
-import { createLinkSchema, linkIdSchema, listLinksQuerySchema } from "../lib/validation";
+import { getLinkStats } from "../services/stats.service";
+import { createLinkSchema, linkIdSchema, listLinksQuerySchema, statsQuerySchema } from "../lib/validation";
 
 export async function postLink(req: Request, res: Response): Promise<void> {
   const parsed = createLinkSchema.safeParse(req.body ?? {});
@@ -24,4 +25,12 @@ export async function deleteLink(req: Request, res: Response): Promise<void> {
   if (!id.success) throw new AppError(400, "Invalid link id");
   await deleteUserLink(req.userId!, id.data);
   res.status(204).end();
+}
+
+export async function getStats(req: Request, res: Response): Promise<void> {
+  const id = linkIdSchema.safeParse(req.params.id);
+  if (!id.success) throw new AppError(400, "Invalid link id");
+  const query = statsQuerySchema.safeParse(req.query);
+  if (!query.success) throw new AppError(400, "days must be between 1 and 90");
+  res.status(200).json(await getLinkStats(req.userId!, id.data, query.data.days));
 }

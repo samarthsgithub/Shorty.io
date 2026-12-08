@@ -28,6 +28,13 @@ export const env = {
   // Short on purpose: a "this code doesn't exist" answer must expire quickly
   // in case the code is created a moment later.
   cacheNotFoundTtlSeconds: Number(process.env.CACHE_NOT_FOUND_TTL_SECONDS ?? 30),
+  clicks: {
+    flushIntervalMs: Number(process.env.CLICK_FLUSH_INTERVAL_MS ?? 2000),
+    batchSize: Number(process.env.CLICK_BATCH_SIZE ?? 500),
+    // Hard cap on the in-memory buffer: if the DB is down we drop the oldest
+    // clicks rather than grow without bound and take the redirect path down with us.
+    maxBuffer: Number(process.env.CLICK_MAX_BUFFER ?? 10000),
+  },
   jwtSecret: requiredSecret("JWT_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
   // Public base URL of this service. Used to build short URLs and to refuse

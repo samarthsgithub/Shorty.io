@@ -29,7 +29,21 @@ model Link {
   createdAt DateTime @default(now())
   userId    Int?
   user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  clicks    ClickEvent[]
 
   // "my links" queries filter by userId and sort by id
   @@index([userId, id])
+}
+
+// One row per redirect. Append-only and high-volume, so it stays narrow:
+// no joins needed on write, and the composite index serves every stats query.
+model ClickEvent {
+  id        BigInt   @id @default(autoincrement())
+  linkId    Int
+  link      Link     @relation(fields: [linkId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  referrer  String?  // host only (e.g. "twitter.com"), null = direct
+  userAgent String?  // truncated
+
+  @@index([linkId, createdAt])
 }

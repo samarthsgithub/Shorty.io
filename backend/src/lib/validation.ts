@@ -32,3 +32,7 @@ export const listLinksQuerySchema = z.object({
 });
 
 export const linkIdSchema = z.coerce.number().int().positive();
+
+export const statsQuerySchema = z.object({
+  days: z.coerce.number().int().min(1).max(90).default(30),
+});

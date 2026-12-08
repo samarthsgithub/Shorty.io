@@ -68,6 +68,21 @@ describe("redirect caching (Redis up)", () => {
     expect(res.headers["x-cache"]).toBe("HIT");
   });
 
+  it("cache hits still record clicks against the right link", async () => {
+    const { app, prisma } = await loadApp(REDIS_URL);
+    const { flushClicks } = await import("../../src/lib/clickRecorder");
+    await prisma.link.deleteMany();
+    await request(app).post("/api/links").send({ longUrl: "https://example.com/c", customAlias: "hit-clicks" });
+
+    await request(app).get("/hit-clicks"); // MISS
+    const hit = await request(app).get("/hit-clicks"); // HIT
+    expect(hit.headers["x-cache"]).toBe("HIT");
+    await flushClicks();
+
+    const link = await prisma.link.findUniqueOrThrow({ where: { shortCode: "hit-clicks" } });
+    expect(await prisma.clickEvent.count({ where: { linkId: link.id } })).toBe(2);
+  });
+
   it("stores entries with a TTL (they expire on their own)", async () => {
     const { app, prisma } = await loadApp(REDIS_URL);
     await prisma.link.deleteMany();

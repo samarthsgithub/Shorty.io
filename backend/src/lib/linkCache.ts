@@ -12,7 +12,7 @@ const key = (shortCode: string) => `link:${shortCode}`;
 const NOT_FOUND = "__NOT_FOUND__";
 
 export type CacheResult =
-  | { status: "hit"; longUrl: string }
+  | { status: "hit"; linkId: number; longUrl: string }
   | { status: "hit-not-found" }
   | { status: "miss" }; // not cached, or cache unavailable
 
@@ -22,7 +22,12 @@ export async function cacheGet(shortCode: string): Promise<CacheResult> {
     const value = await redis.get(key(shortCode));
     if (value === null) return { status: "miss" };
     if (value === NOT_FOUND) return { status: "hit-not-found" };
-    return { status: "hit", longUrl: value };
+    // Value is "<id>|<url>". The id lets a cache hit still attribute the click to a link
+    // without a DB lookup. (Ids are digits, so the first "|" is always the separator.)
+    const sep = value.indexOf("|");
+    const linkId = Number(value.slice(0, sep));
+    if (sep < 1 || !Number.isInteger(linkId)) return { status: "miss" }; // unreadable entry: treat as miss
+    return { status: "hit", linkId, longUrl: value.slice(sep + 1) };
   } catch {
     return { status: "miss" };
   }
@@ -34,10 +39,10 @@ function jitter(seconds: number): number {
   return Math.max(1, Math.round(seconds * (0.9 + Math.random() * 0.2)));
 }
 
-export async function cacheSet(shortCode: string, longUrl: string): Promise<void> {
+export async function cacheSet(shortCode: string, linkId: number, longUrl: string): Promise<void> {
   if (!redis) return;
   try {
-    await redis.set(key(shortCode), longUrl, "EX", jitter(env.cacheTtlSeconds));
+    await redis.set(key(shortCode), `${linkId}|${longUrl}`, "EX", jitter(env.cacheTtlSeconds));
   } catch {
     /* cache is best-effort */
   }

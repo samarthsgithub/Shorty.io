@@ -1,3 +1,5 @@
+# Development:   docker compose up -d postgres redis      (run the API yourself with npm run dev)
+# Full stack:    docker compose --profile app up --build  (API + migrations + Postgres + Redis)
 services:
   postgres:
     image: postgres:16-alpine
@@ -10,6 +12,11 @@ services:
       - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d url_shortener"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
   redis:
     image: redis:7-alpine
@@ -19,6 +26,44 @@ services:
     command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # One-shot: applies pending migrations, then exits. Kept separate from the API so
+  # that running several API replicas never races to migrate.
+  migrate:
+    profiles: ["app"]
+    build: ./backend
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/url_shortener?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    profiles: ["app"]
+    build: ./backend
+    restart: unless-stopped
+    ports:
+      - "${API_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/url_shortener?schema=public
+      REDIS_URL: redis://redis:6379/0
+      # Dev default only. Set a real random value (32+ chars) via .env or your shell in any real deployment.
+      JWT_SECRET: ${JWT_SECRET:-dev-only-insecure-secret-change-me-please-123}
+      BASE_URL: ${BASE_URL:-http://localhost:4000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
 
 volumes:
   postgres_data:

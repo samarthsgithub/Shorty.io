@@ -13,6 +13,9 @@ export default defineConfig({
     fileParallelism: false, // integration files share one DB
     env: {
       NODE_ENV: "test",
+      // Caching is off by default in tests (and never touches the dev Redis DB);
+      // tests/integration/cache.test.ts turns it on explicitly.
+      REDIS_URL: "",
       DATABASE_URL: baseUrl,
       JWT_SECRET: "test-secret-test-secret-test-secret-123",
       RATE_LIMIT_AUTH_PER_MIN: "1000",

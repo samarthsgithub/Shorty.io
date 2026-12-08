@@ -1,5 +1,6 @@
 import { app } from "./app";
 import { env } from "./config/env";
+import { cacheClose } from "./lib/linkCache";
 import { prisma } from "./lib/prisma";
 
 const server = app.listen(env.port, () => {
@@ -14,6 +15,7 @@ function shutdown(signal: string) {
   force.unref();
   server.close(async () => {
     await prisma.$disconnect();
+    await cacheClose();
     process.exit(0);
   });
 }

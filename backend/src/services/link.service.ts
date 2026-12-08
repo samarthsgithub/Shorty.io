@@ -3,6 +3,7 @@ import { AppError } from "../middleware/AppError";
 import { prisma } from "../lib/prisma";
 import { generateShortCode } from "../lib/shortCode";
 import { env } from "../config/env";
+import { cacheInvalidate } from "../lib/linkCache";
 
 const MAX_GENERATION_ATTEMPTS = 5;
 
@@ -46,6 +47,8 @@ export async function createShortLink({ longUrl, customAlias, userId }: CreateSh
       const link = await prisma.link.create({
         data: { shortCode: customAlias, longUrl, userId },
       });
+      // A "not found" answer may be cached for this alias; drop it now that it exists.
+      await cacheInvalidate(link.shortCode);
       return { ...link, shortUrl: toShortUrl(link.shortCode) };
     } catch (err) {
       if (isUniqueConstraintError(err)) {
@@ -88,6 +91,10 @@ export async function listUserLinks(userId: number, limit: number, cursor?: numb
 export async function deleteUserLink(userId: number, id: number) {
   // Scoping the delete by userId makes ownership part of the query itself.
   // Not-found and not-yours both return 404 so we don't reveal which ids exist.
-  const { count } = await prisma.link.deleteMany({ where: { id, userId } });
-  if (count === 0) throw new AppError(404, "Link not found");
+  const link = await prisma.link.findFirst({ where: { id, userId } });
+  if (!link) throw new AppError(404, "Link not found");
+  await prisma.link.deleteMany({ where: { id, userId } });
+  // Delete from the DB first, then the cache: the other order would let a
+  // concurrent redirect re-cache the row we're about to delete.
+  await cacheInvalidate(link.shortCode);
 }

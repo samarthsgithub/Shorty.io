@@ -22,6 +22,12 @@ export const env = {
   nodeEnv: process.env.NODE_ENV ?? "development",
   port,
   databaseUrl: required("DATABASE_URL"),
+  // Cache is optional: with no REDIS_URL the app simply reads from Postgres every time.
+  redisUrl: process.env.REDIS_URL || undefined,
+  cacheTtlSeconds: Number(process.env.CACHE_TTL_SECONDS ?? 3600),
+  // Short on purpose: a "this code doesn't exist" answer must expire quickly
+  // in case the code is created a moment later.
+  cacheNotFoundTtlSeconds: Number(process.env.CACHE_NOT_FOUND_TTL_SECONDS ?? 30),
   jwtSecret: requiredSecret("JWT_SECRET"),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
   // Public base URL of this service. Used to build short URLs and to refuse

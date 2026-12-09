@@ -25,6 +25,7 @@ Set a real `JWT_SECRET` (32+ chars) for anything beyond local use. The compose d
 Free-tier MVP on Neon (Postgres), Render (API, Redis) and Vercel (web): see [docs/DEPLOY.md](docs/DEPLOY.md). The Render side is defined in [`render.yaml`](render.yaml).
 
 ## Architecture
+Full diagrams (request pipeline, redirect/create/analytics/auth flows, data model, deployment) and a **map of which files implement what**: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```mermaid
 flowchart LR
